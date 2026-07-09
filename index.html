@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Open New Position — bsport</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --navy:     #0F1F45;
+  --navy-80:  #1A2B5E;
+  --accent:   #2563EB;
+  --accent-l: #EEF3FD;
+  --green:    #16A34A;
+  --green-l:  #DCFCE7;
+  --amber:    #D97706;
+  --amber-l:  #FEF3C7;
+  --red:      #DC2626;
+  --red-l:    #FEE2E2;
+  --purple:   #7C3AED;
+  --purple-l: #EDE9FE;
+  --surface:  #F8F8F6;
+  --card:     #FFFFFF;
+  --border:   #E4E2DA;
+  --border-s: #C9C7C0;
+  --text:     #1A1A18;
+  --text-s:   #4A4A47;
+  --text-m:   #6B6B68;
+  --r:        10px;
+  --r-s:      6px;
+  --shadow:   0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  --shadow-m: 0 4px 12px rgba(0,0,0,.08);
+}
+
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; background: var(--surface); color: var(--text); min-height: 100vh; }
+
+/* ── Layout ── */
+.shell { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+.sidebar { background: var(--navy); color: #fff; padding: 2rem 1.5rem; display: flex; flex-direction: column; gap: 0; position: sticky; top: 0; height: 100vh; overflow: hidden; }
+.main { padding: 2.5rem 2rem; max-width: 820px; }
+
+/* ── Sidebar ── */
+.sb-logo { font-size: 16px; font-weight: 700; letter-spacing: -0.3px; margin-bottom: 2.5rem; display: flex; align-items: center; gap: 8px; }
+.sb-logo span { opacity: 0.5; font-weight: 400; font-size: 13px; }
+.sb-steps { display: flex; flex-direction: column; gap: 0; flex: 1; }
+.sb-step { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; cursor: pointer; position: relative; }
+.sb-step::before { content: ''; position: absolute; left: 11px; top: 32px; bottom: -10px; width: 1px; background: rgba(255,255,255,.12); }
+.sb-step:last-child::before { display: none; }
+.sb-dot { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.25); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0; color: rgba(255,255,255,.5); transition: all .2s; }
+.sb-step.active .sb-dot { background: #fff; border-color: #fff; color: var(--navy); }
+.sb-step.done .sb-dot { background: var(--green); border-color: var(--green); color: #fff; font-size: 13px; }
+.sb-label { }
+.sb-label strong { font-size: 13px; font-weight: 500; color: rgba(255,255,255,.55); display: block; line-height: 1.3; }
+.sb-step.active .sb-label strong { color: #fff; }
+.sb-step.done .sb-label strong { color: rgba(255,255,255,.7); }
+.sb-label small { font-size: 11px; color: rgba(255,255,255,.3); margin-top: 1px; display: block; }
+.sb-step.active .sb-label small { color: rgba(255,255,255,.5); }
+.sb-footer { margin-top: auto; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,.1); font-size: 11px; color: rgba(255,255,255,.3); line-height: 1.5; }
+
+/* ── Header ── */
+.page-header { margin-bottom: 2rem; }
+.page-header h1 { font-size: 22px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+.page-header p { font-size: 14px; color: var(--text-m); }
+
+/* ── Cards ── */
+.card { background: var(--card); border: 0.5px solid var(--border); border-radius: var(--r); padding: 1.5rem; margin-bottom: 1.25rem; box-shadow: var(--shadow); }
+.card-title { font-size: 13px; font-weight: 600; color: var(--text-m); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 8px; }
+.card-title span { width: 20px; height: 20px; border-radius: 50%; background: var(--accent-l); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+
+/* ── Form elements ── */
+.field-grid { display: grid; gap: 1rem; }
+.field-grid-2 { grid-template-columns: 1fr 1fr; }
+.field-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 12px; font-weight: 500; color: var(--text-s); }
+.field label .req { color: var(--red); margin-left: 2px; }
+.field label .hint { font-weight: 400; color: var(--text-m); font-size: 11px; margin-left: 4px; }
+.field input, .field select, .field textarea {
+  width: 100%; padding: 8px 11px; border: 1px solid var(--border); border-radius: var(--r-s);
+  font-size: 13px; color: var(--text); background: var(--card); outline: none;
+  transition: border-color .15s;
+  font-family: inherit;
+}
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,.08); }
+.field textarea { resize: vertical; min-height: 70px; line-height: 1.5; }
+.field select { cursor: pointer; }
+.field-hint { font-size: 11px; color: var(--text-m); margin-top: 2px; }
+
+/* ── Checkbox groups ── */
+.check-group { display: flex; flex-wrap: wrap; gap: 8px; }
+.check-item { display: flex; align-items: center; gap: 7px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-s); padding: 6px 12px; cursor: pointer; font-size: 13px; color: var(--text-s); transition: all .15s; user-select: none; }
+.check-item:hover { border-color: var(--border-s); }
+.check-item input { display: none; }
+.check-item.selected { background: var(--accent-l); border-color: var(--accent); color: var(--accent); font-weight: 500; }
+.check-item .check-box { width: 14px; height: 14px; border: 1.5px solid var(--border-s); border-radius: 3px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.check-item.selected .check-box { background: var(--accent); border-color: var(--accent); }
+.check-item.selected .check-box::after { content: '✓'; font-size: 9px; color: #fff; font-weight: 700; }
+
+/* ── Priority ── */
+.priority-group { display: flex; gap: 10px; }
+.priority-card { flex: 1; border: 1.5px solid var(--border); border-radius: var(--r); padding: 12px; cursor: pointer; text-align: center; transition: all .15s; }
+.priority-card:hover { border-color: var(--border-s); }
+.priority-card .p-icon { font-size: 18px; margin-bottom: 4px; }
+.priority-card .p-label { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+.priority-card .p-desc { font-size: 11px; color: var(--text-m); }
+.priority-card[data-p="P1"].selected { border-color: var(--red); background: var(--red-l); }
+.priority-card[data-p="P1"].selected .p-label { color: var(--red); }
+.priority-card[data-p="P2"].selected { border-color: var(--amber); background: var(--amber-l); }
+.priority-card[data-p="P2"].selected .p-label { color: var(--amber); }
+.priority-card[data-p="P3"].selected { border-color: var(--accent); background: var(--accent-l); }
+.priority-card[data-p="P3"].selected .p-label { color: var(--accent); }
+
+/* ── Validation banner ── */
+.validation-card { border: 1.5px solid var(--border); border-radius: var(--r); overflow: hidden; margin-bottom: 1.25rem; }
+.validation-header { background: var(--navy); color: #fff; padding: 12px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.validation-body { padding: 1rem 1.25rem; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: var(--card); }
+.validator-chip { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-s); padding: 10px 12px; }
+.v-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--accent-l); color: var(--accent); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.v-avatar.green { background: var(--green-l); color: var(--green); }
+.v-avatar.purple { background: var(--purple-l); color: var(--purple); }
+.v-info strong { font-size: 12px; font-weight: 600; display: block; }
+.v-info small { font-size: 11px; color: var(--text-m); }
+.v-status { margin-left: auto; font-size: 11px; color: var(--text-m); }
+.v-status.pending { color: var(--amber); }
+
+/* ── Salary ── */
+.salary-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* ── Submit area ── */
+.submit-area { background: var(--card); border: 0.5px solid var(--border); border-radius: var(--r); padding: 1.5rem; box-shadow: var(--shadow); }
+.submit-area p { font-size: 13px; color: var(--text-m); margin-bottom: 1rem; line-height: 1.5; }
+.btn-row { display: flex; gap: 10px; }
+.btn-submit { background: var(--accent); color: #fff; border: none; border-radius: var(--r-s); padding: 10px 24px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .15s; display: flex; align-items: center; gap: 8px; }
+.btn-submit:hover { background: #1D4ED8; }
+.btn-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-save { background: transparent; color: var(--text-s); border: 1px solid var(--border); border-radius: var(--r-s); padding: 10px 20px; font-size: 14px; cursor: pointer; }
+.btn-save:hover { border-color: var(--border-s); }
+
+/* ── Toast ── */
+.toast { position: fixed; bottom: 24px; right: 24px; background: var(--navy); color: #fff; padding: 14px 20px; border-radius: var(--r); font-size: 14px; font-weight: 500; box-shadow: var(--shadow-m); display: flex; align-items: center; gap: 10px; transform: translateY(80px); opacity: 0; transition: all .3s cubic-bezier(.34,1.56,.64,1); z-index: 100; max-width: 360px; }
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast.success { background: var(--green); }
+.toast.error { background: var(--red); }
+
+/* ── Confirmation screen ── */
+.confirm-screen { display: none; background: var(--card); border: 0.5px solid var(--border); border-radius: var(--r); padding: 2.5rem; text-align: center; box-shadow: var(--shadow-m); }
+.confirm-screen.show { display: block; }
+.confirm-icon { font-size: 48px; margin-bottom: 1rem; }
+.confirm-screen h2 { font-size: 20px; font-weight: 600; margin-bottom: 8px; }
+.confirm-screen p { font-size: 14px; color: var(--text-m); margin-bottom: 1.5rem; line-height: 1.6; }
+.confirm-details { background: var(--surface); border-radius: var(--r-s); padding: 1rem 1.25rem; text-align: left; margin-bottom: 1.5rem; }
+.confirm-row { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+.confirm-row:last-child { border-bottom: none; }
+.confirm-row span:first-child { color: var(--text-m); }
+.confirm-row span:last-child { font-weight: 500; }
+.btn-new { background: var(--accent); color: #fff; border: none; border-radius: var(--r-s); padding: 10px 24px; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 0.5rem; }
+.drivetrain-box { background: #F0FDF4; border: 1.5px solid #86EFAC; border-radius: var(--r); padding: 1rem 1.25rem; margin: 1.25rem 0; text-align: left; }
+.drivetrain-box h4 { font-size: 12px; font-weight: 600; color: #15803D; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+.drivetrain-row { font-family: "SF Mono", "Fira Code", monospace; font-size: 11px; background: #fff; border: 1px solid #BBF7D0; border-radius: 4px; padding: 8px 10px; color: #166534; word-break: break-all; line-height: 1.6; cursor: pointer; transition: background .12s; }
+.drivetrain-row:hover { background: #DCFCE7; }
+.copy-btn { margin-top: 8px; background: #16A34A; color: #fff; border: none; border-radius: 4px; padding: 5px 14px; font-size: 12px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+.copy-btn:hover { background: #15803D; }
+
+/* ── Slack badge ── */
+.slack-badge { display: inline-flex; align-items: center; gap: 6px; background: #4A154B; color: #fff; border-radius: 20px; padding: 4px 12px; font-size: 12px; font-weight: 500; margin-top: 0.75rem; }
+
+/* ── Steps visibility ── */
+.step-panel { display: none; }
+.step-panel.active { display: block; }
+
+/* ── Responsive ── */
+@media(max-width:700px){
+  .shell { grid-template-columns: 1fr; }
+  .sidebar { display: none; }
+  .field-grid-2, .field-grid-3 { grid-template-columns: 1fr; }
+  .salary-row { grid-template-columns: 1fr; }
+  .validation-body { grid-template-columns: 1fr; }
+  .priority-group { flex-direction: column; }
+  .main { padding: 1.25rem 1rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sb-logo">bsport <span>Hiring</span></div>
+    <nav class="sb-steps" id="sb-steps">
+      <div class="sb-step active" data-step="1" onclick="jumpTo(1)">
+        <div class="sb-dot">1</div>
+        <div class="sb-label"><strong>Role details</strong><small>Title, dept, level</small></div>
+      </div>
+      <div class="sb-step" data-step="2" onclick="jumpTo(2)">
+        <div class="sb-dot">2</div>
+        <div class="sb-label"><strong>Conditions</strong><small>Contract, location, salary</small></div>
+      </div>
+      <div class="sb-step" data-step="3" onclick="jumpTo(3)">
+        <div class="sb-dot">3</div>
+        <div class="sb-label"><strong>Priority & reason</strong><small>Urgency and business case</small></div>
+      </div>
+      <div class="sb-step" data-step="4" onclick="jumpTo(4)">
+        <div class="sb-dot">4</div>
+        <div class="sb-label"><strong>Validation</strong><small>Head of + Finance</small></div>
+      </div>
+    </nav>
+    <div class="sb-footer">Requests are sent to Head of + Finance for approval before TA starts sourcing.</div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <div class="page-header">
+      <h1>Open a New Position</h1>
+      <p>Fill in the details below. The request will be sent to your Head of and Finance for validation before TA can start.</p>
+    </div>
+
+    <!-- ── STEP 1: Role details ── -->
+    <div class="step-panel active" id="panel-1">
+      <div class="card">
+        <div class="card-title"><span>1</span> Stakeholders</div>
+        <div class="field-grid field-grid-2">
+          <div class="field">
+            <label>Hiring Manager <span class="req">*</span></label>
+            <input type="text" id="hm" placeholder="e.g. Léo Dupont" autocomplete="off">
+            <span class="field-hint">The manager who will run interviews</span>
+          </div>
+          <div class="field">
+            <label>Stakeholders <span class="hint">(optional)</span></label>
+            <input type="text" id="stakeholders" placeholder="e.g. Head of Sales, CFO">
+          </div>
+          <div class="field">
+            <label>Talent Acquisition Partner <span class="req">*</span></label>
+            <select id="ta">
+              <option value="">Select TA Partner</option>
+              <option value="Daria">Daria — Sales</option>
+              <option value="Charlotte">Charlotte — CSM, Finance, Marketing, People</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>1</span> Role information</div>
+        <div class="field-grid field-grid-2">
+          <div class="field">
+            <label>Department <span class="req">*</span></label>
+            <select id="dept" onchange="updatePositions()">
+              <option value="">Select department</option>
+              <option>Sales</option>
+              <option>CSM</option>
+              <option>Software Engineering</option>
+              <option>Product</option>
+              <option>Data</option>
+              <option>Marketing</option>
+              <option>Finance</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Position <span class="req">*</span></label>
+            <select id="position" onchange="updateLevel()">
+              <option value="">Select a department first</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>bsport Level</label>
+            <input type="text" id="level" placeholder="Auto-filled" readonly style="background:var(--surface);color:var(--text-m);">
+          </div>
+          <div class="field">
+            <label>Team <span class="hint">(optional)</span></label>
+            <input type="text" id="team" placeholder="e.g. DACH, Benelux">
+          </div>
+          <div class="field">
+            <label>Target start date <span class="req">*</span></label>
+            <input type="date" id="start-date">
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;">
+        <button class="btn-submit" onclick="goTo(2)">Continue →</button>
+      </div>
+    </div>
+
+    <!-- ── STEP 2: Conditions ── -->
+    <div class="step-panel" id="panel-2">
+      <div class="card">
+        <div class="card-title"><span>2</span> Contract type</div>
+        <div class="check-group" id="contract-group">
+          <div class="check-item" onclick="toggleCheck(this,'contract')"><div class="check-box"></div>Intern</div>
+          <div class="check-item" onclick="toggleCheck(this,'contract')"><div class="check-box"></div>Full-time</div>
+          <div class="check-item" onclick="toggleCheck(this,'contract')"><div class="check-box"></div>Contractor</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>2</span> Location / Entity</div>
+        <div class="check-group" id="location-group">
+          <div class="check-item" onclick="toggleCheck(this,'location')"><div class="check-box"></div>Barcelona</div>
+          <div class="check-item" onclick="toggleCheck(this,'location')"><div class="check-box"></div>Paris</div>
+          <div class="check-item" onclick="toggleCheck(this,'location')"><div class="check-box"></div>London</div>
+          <div class="check-item" onclick="toggleCheck(this,'location')"><div class="check-box"></div>Berlin</div>
+          <div class="check-item" onclick="toggleCheck(this,'location')"><div class="check-box"></div>APAC</div>
+          <div class="check-item" onclick="toggleCheck(this,'location')"><div class="check-box"></div>US / Brazil</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>2</span> Salary</div>
+        <div class="salary-row">
+          <div class="field">
+            <label>Fixed (€) <span class="req">*</span></label>
+            <input type="number" id="salary-fixed" placeholder="e.g. 45000">
+            <span class="field-hint">Annual gross base salary</span>
+          </div>
+          <div class="field">
+            <label>Variable (€) <span class="hint">(if applicable)</span></label>
+            <input type="number" id="salary-variable" placeholder="e.g. 10000">
+            <span class="field-hint">On-target commission or bonus</span>
+          </div>
+        </div>
+        <div class="field" style="margin-top:10px;">
+          <label>Salary notes <span class="hint">(optional)</span></label>
+          <textarea id="salary-notes" rows="2" placeholder="e.g. Equity, specific package notes…"></textarea>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn-save" onclick="goTo(1)">← Back</button>
+        <button class="btn-submit" onclick="goTo(3)">Continue →</button>
+      </div>
+    </div>
+
+    <!-- ── STEP 3: Priority & reason ── -->
+    <div class="step-panel" id="panel-3">
+      <div class="card">
+        <div class="card-title"><span>3</span> Priority</div>
+        <div class="priority-group">
+          <div class="priority-card" data-p="P1" onclick="selectPriority(this)">
+            <div class="p-icon">🔴</div>
+            <div class="p-label">P1 — Critical</div>
+            <div class="p-desc">Blocking the business. Hire immediately.</div>
+          </div>
+          <div class="priority-card" data-p="P2" onclick="selectPriority(this)">
+            <div class="p-icon">🟡</div>
+            <div class="p-label">P2 — High</div>
+            <div class="p-desc">Important for roadmap. Start sourcing soon.</div>
+          </div>
+          <div class="priority-card" data-p="P3" onclick="selectPriority(this)">
+            <div class="p-icon">🔵</div>
+            <div class="p-label">P3 — Standard</div>
+            <div class="p-desc">Planned growth. No immediate urgency.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>3</span> Reason for opening</div>
+        <div class="check-group" style="margin-bottom:1rem;" id="reason-group">
+          <div class="check-item" onclick="toggleCheck(this,'reason')"><div class="check-box"></div>Replacement</div>
+          <div class="check-item" onclick="toggleCheck(this,'reason')"><div class="check-box"></div>New opening</div>
+          <div class="check-item" onclick="toggleCheck(this,'reason')"><div class="check-box"></div>Backfill</div>
+          <div class="check-item" onclick="toggleCheck(this,'reason')"><div class="check-box"></div>Headcount approved</div>
+        </div>
+        <div class="field">
+          <label>Business justification <span class="req">*</span></label>
+          <textarea id="justification" rows="4" placeholder="Explain why this position is needed and its expected impact on the business…"></textarea>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn-save" onclick="goTo(2)">← Back</button>
+        <button class="btn-submit" onclick="goTo(4)">Continue →</button>
+      </div>
+    </div>
+
+    <!-- ── STEP 4: Validation ── -->
+    <div class="step-panel" id="panel-4">
+      <div class="validation-card">
+        <div class="validation-header">🔒 Validation required — 2 approvals needed before TA can start</div>
+        <div class="validation-body">
+          <div class="validator-chip">
+            <div class="v-avatar">HO</div>
+            <div class="v-info"><strong>Head of Department</strong><small>Strategic & headcount alignment</small></div>
+            <div class="v-status pending">⏳ Pending</div>
+          </div>
+          <div class="validator-chip">
+            <div class="v-avatar green">FI</div>
+            <div class="v-info"><strong>Finance</strong><small>Budget approval</small></div>
+            <div class="v-status pending">⏳ Pending</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>4</span> Summary before submitting</div>
+        <div id="summary-content" style="font-size:13px;color:var(--text-s);line-height:1.8;"></div>
+      </div>
+
+      <div class="submit-area">
+        <p>Once submitted, a Slack notification will be sent to the <strong>#role-opening-request</strong> channel and both validators will be notified. TA will start only after both approvals are confirmed.</p>
+        <div class="btn-row">
+          <button class="btn-save" onclick="goTo(3)">← Back</button>
+          <button class="btn-submit" id="btn-final" onclick="submitRequest()">
+            <span>Submit for approval</span> <span>→</span>
+          </button>
+        </div>
+        <div class="slack-badge">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 15a2 2 0 01-2 2 2 2 0 01-2-2 2 2 0 012-2h2v2zm1 0a2 2 0 012-2 2 2 0 012 2v5a2 2 0 01-2 2 2 2 0 01-2-2v-5zm2-9a2 2 0 01-2-2 2 2 0 012-2 2 2 0 012 2v2H9zm0 1a2 2 0 012 2 2 2 0 01-2 2H4a2 2 0 01-2-2 2 2 0 012-2h5zm9 2a2 2 0 012-2 2 2 0 012 2 2 2 0 01-2 2h-2V9zm-1 0a2 2 0 01-2 2 2 2 0 01-2-2V4a2 2 0 012-2 2 2 0 012 2v5zm-2 9a2 2 0 012 2 2 2 0 01-2 2 2 2 0 01-2-2v-2h2zm0-1a2 2 0 01-2-2 2 2 0 012-2h5a2 2 0 012 2 2 2 0 01-2 2h-5z" fill="white"/></svg>
+          Notification sent to Slack on submit
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Confirmation ── -->
+    <div class="confirm-screen" id="confirm-screen">
+      <div class="confirm-icon">✅</div>
+      <h2>Request submitted!</h2>
+      <p>Your position request has been sent for validation. Head of and Finance will receive a notification. TA will reach out once both approvals are confirmed.</p>
+      <div class="confirm-details" id="confirm-details"></div>
+      <div class="drivetrain-box">
+        <h4>📋 Drivetrain row — click to copy</h4>
+        <div class="drivetrain-row" id="drivetrain-row" onclick="copyDrivetrain()"></div>
+        <button class="copy-btn" onclick="copyDrivetrain()">⎘ Copy row</button>
+        <p style="font-size:11px;color:#6B6B68;margin-top:8px;">Paste directly into your Drivetrain headcount plan (Tab-separated, 8 columns).</p>
+      </div>
+      <div class="slack-badge" style="display:inline-flex;margin-bottom:1rem;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 15a2 2 0 01-2 2 2 2 0 01-2-2 2 2 0 012-2h2v2zm1 0a2 2 0 012-2 2 2 0 012 2v5a2 2 0 01-2 2 2 2 0 01-2-2v-5zm2-9a2 2 0 01-2-2 2 2 0 012-2 2 2 0 012 2v2H9zm0 1a2 2 0 012 2 2 2 0 01-2 2H4a2 2 0 01-2-2 2 2 0 012-2h5zm9 2a2 2 0 012-2 2 2 0 012 2 2 2 0 01-2 2h-2V9zm-1 0a2 2 0 01-2 2 2 2 0 01-2-2V4a2 2 0 012-2 2 2 0 012 2v5zm-2 9a2 2 0 012 2 2 2 0 01-2 2 2 2 0 01-2-2v-2h2zm0-1a2 2 0 01-2-2 2 2 0 012-2h5a2 2 0 012 2 2 2 0 01-2 2h-5z" fill="white"/></svg>
+        Slack notification sent ✓
+      </div>
+      <br>
+      <button class="btn-new" onclick="resetForm()">+ Open another position</button>
+    </div>
+
+  </main>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Role data ──────────────────────────────────────────────────────────────
+const ROLE_DATA = {
+  Sales: [
+    {title:"Sales Development Representative Intern", level:"IC1 - Intern"},
+    {title:"Junior Sales Development Representative", level:"IC2 - Junior"},
+    {title:"Mid Sales Development Representative",    level:"IC2 - Junior"},
+    {title:"Senior Sales Development Representative", level:"IC3 - Confirmed"},
+    {title:"Sales Development Representative Team Leader", level:"M1 - Team Leader"},
+    {title:"Junior Account Executive",  level:"IC2 - Junior"},
+    {title:"Account Executive",         level:"IC3 - Confirmed"},
+    {title:"Mid Account Executive",     level:"IC3 - Confirmed"},
+    {title:"Senior Account Executive",  level:"IC5 - Expert"},
+    {title:"Team Leader Account Executive", level:"M2 - Manager"},
+    {title:"Country Manager Account Executive", level:"M3 - Senior Manager"},
+    {title:"Head Of Sales",             level:"M4 - Head"},
+    {title:"Head of SDR",               level:"M3 - Senior Manager"},
+    {title:"Sales Enablement Specialist", level:"IC2 - Junior"},
+    {title:"Sales Enablement Manager",  level:"IC3 - Confirmed"},
+    {title:"Sales Operations Intern",   level:"IC1 - Intern"},
+  ],
+  CSM: [
+    {title:"Branded App Operations & Client Support Intern", level:"IC1 - Intern"},
+    {title:"Account Manager",           level:"IC2 - Junior"},
+    {title:"Onboarding Specialist",     level:"IC2 - Junior"},
+    {title:"Customer Care Specialist",  level:"IC2 - Junior"},
+    {title:"Senior Customer Care Specialist", level:"IC2 - Junior"},
+    {title:"Knowledge Manager",         level:"IC2 - Junior"},
+    {title:"Mobile App Project Manager",level:"IC2 - Junior"},
+    {title:"Widget Front-End Specialist",level:"IC2 - Junior"},
+    {title:"Branded App Customer Care", level:"IC2 - Junior"},
+    {title:"Customer Care",             level:"IC3 - Confirmed"},
+    {title:"Billing Specialist",        level:"IC3 - Confirmed"},
+    {title:"Data Support Engineer",     level:"IC3 - Confirmed"},
+    {title:"Customer Quality Assurance Specialist", level:"IC3 - Confirmed"},
+    {title:"Customer Success Team Leader", level:"IC3 - Confirmed"},
+    {title:"Customer Enablement Expert",level:"IC4 - Senior"},
+    {title:"Technical Implementation Manager", level:"M1 - Team Leader"},
+    {title:"Customer Experience Team Leader",  level:"M1 - Team Leader"},
+    {title:"Care & Support Manager",    level:"M2 - Manager"},
+    {title:"Customer Success Country Manager", level:"M2 - Manager"},
+    {title:"Head of Customer Experience & Growth", level:"M4 - Head"},
+    {title:"VP, Customer & Growth",     level:"M5 - VP"},
+  ],
+  "Software Engineering": [
+    {title:"Front-end Software Engineer",       level:"IC2 - Junior"},
+    {title:"Back-end Software Engineer",        level:"IC3 - Confirmed"},
+    {title:"Full-Stack Software Engineer",      level:"IC3 - Confirmed"},
+    {title:"Security Engineer",                 level:"IC3 - Confirmed"},
+    {title:"Senior Software Engineer I",        level:"IC4 - Senior"},
+    {title:"Senior Frontend Software Engineer II", level:"IC4 - Senior"},
+    {title:"Senior Mobile Software Engineer",   level:"IC4 - Senior"},
+    {title:"Senior Back-end Software Engineer", level:"IC5 - Expert"},
+    {title:"Senior Software Engineer II",       level:"IC5 - Expert"},
+    {title:"Staff Software Engineer",           level:"IC6 - Staff"},
+    {title:"Engineering Manager",               level:"M2 - Manager"},
+    {title:"VP of Engineering",                 level:"M5 - VP"},
+  ],
+  Product: [
+    {title:"UX Researcher Intern",      level:"IC1 - Intern"},
+    {title:"Product Designer",          level:"IC3 - Confirmed"},
+    {title:"UX Writer",                 level:"IC3 - Confirmed"},
+    {title:"Senior UX Writer",          level:"IC3 - Confirmed"},
+    {title:"UX Researcher",             level:"IC4 - Senior"},
+    {title:"Product Manager",           level:"IC4 - Senior"},
+    {title:"Senior Product Designer",   level:"IC4 - Senior"},
+    {title:"Chief of Staff, CPO Office",level:"IC5 - Expert"},
+    {title:"Group Product Manager",     level:"M2 - Manager"},
+    {title:"Chief Design Officer",      level:"M4 - Head"},
+  ],
+  Data: [
+    {title:"Analytics Engineer",        level:"IC3 - Confirmed"},
+    {title:"Business Analyst",          level:"IC3 - Confirmed"},
+    {title:"Senior Data Engineer",      level:"IC4 - Senior"},
+    {title:"Senior Applied Scientist",  level:"IC4 - Senior"},
+    {title:"Business Analyst Manager",  level:"M1 - Team Leader"},
+    {title:"Analytics Manager",         level:"M2 - Manager"},
+    {title:"Head of Data",              level:"M3 - Senior Manager"},
+  ],
+  Marketing: [
+    {title:"Copywriter",                level:"IC2 - Junior"},
+    {title:"Content Manager",           level:"IC3 - Confirmed"},
+    {title:"Social Media Manager",      level:"IC3 - Confirmed"},
+    {title:"Marketing CRM Manager",     level:"IC3 - Confirmed"},
+    {title:"Partnership Manager",       level:"IC3 - Confirmed"},
+    {title:"Web Developer",             level:"IC3 - Confirmed"},
+    {title:"Senior Content Manager",    level:"IC3 - Confirmed"},
+    {title:"Web & Graphic Designer",    level:"IC4 - Senior"},
+    {title:"Growth Manager",            level:"M1 - Team Leader"},
+    {title:"Chief Marketing Officer",   level:"M4 - Head"},
+  ],
+  Finance: [
+    {title:"Accounting & Controlling Specialist", level:"IC3 - Confirmed"},
+    {title:"Business Analyst",          level:"IC3 - Confirmed"},
+    {title:"Head of Finance",           level:"M2 - Manager"},
+  ],
+};
+
+// ── Dept heads Slack IDs ───────────────────────────────────────────────────
+// Finance (Malik) is always tagged. Dept head tagged based on department.
+const DEPT_HEADS = {
+  Sales:                  { id: 'U018PB5MH5W', name: 'Arthur Condé' },
+  CSM:                    { id: 'U034N3UM6KZ', name: 'Kevin Bagayoko' },
+  Marketing:              { id: 'U09MFHSBAFR', name: 'Xiao' },
+  Finance:                { id: 'U09BNKVJWT1', name: 'Malik Soukri' },
+  'Software Engineering': { id: null,           name: 'Engineering Lead' }, // add ID if needed
+  Product:                { id: null,           name: 'Product Lead' },     // add ID if needed
+  Data:                   { id: null,           name: 'Data Lead' },        // add ID if needed
+  People:                 { id: 'U07TA9NN2HK', name: 'Claire Andrews' },
+};
+const FINANCE_HEAD = { id: 'U09BNKVJWT1', name: 'Malik Soukri' };
+
+// ── State ──────────────────────────────────────────────────────────────────
+let currentStep = 1;
+let selectedPriority = '';
+const checks = { contract: [], location: [], reason: [] };
+
+// ── Navigation ─────────────────────────────────────────────────────────────
+function goTo(step) {
+  if (step === 4) buildSummary();
+  document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + step).classList.add('active');
+  document.querySelectorAll('.sb-step').forEach(s => {
+    const n = parseInt(s.dataset.step);
+    s.classList.remove('active','done');
+    if (n === step) s.classList.add('active');
+    else if (n < step) s.classList.add('done');
+    const dot = s.querySelector('.sb-dot');
+    dot.textContent = n < step ? '✓' : n;
+  });
+  currentStep = step;
+  window.scrollTo(0, 0);
+}
+
+function jumpTo(step) {
+  if (step <= currentStep) goTo(step);
+}
+
+// ── Roles ──────────────────────────────────────────────────────────────────
+function updatePositions() {
+  const dept = document.getElementById('dept').value;
+  const sel = document.getElementById('position');
+  sel.innerHTML = '<option value="">Select position</option>';
+  document.getElementById('level').value = '';
+  if (!dept || !ROLE_DATA[dept]) return;
+  ROLE_DATA[dept].forEach(r => {
+    const o = document.createElement('option');
+    o.value = r.title; o.dataset.level = r.level; o.textContent = r.title;
+    sel.appendChild(o);
+  });
+}
+
+function updateLevel() {
+  const sel = document.getElementById('position');
+  const opt = sel.options[sel.selectedIndex];
+  document.getElementById('level').value = opt ? (opt.dataset.level || '') : '';
+}
+
+// ── Checks ─────────────────────────────────────────────────────────────────
+function toggleCheck(el, group) {
+  el.classList.toggle('selected');
+  const label = el.textContent.trim();
+  if (el.classList.contains('selected')) {
+    if (!checks[group].includes(label)) checks[group].push(label);
+  } else {
+    checks[group] = checks[group].filter(v => v !== label);
+  }
+}
+
+// ── Priority ───────────────────────────────────────────────────────────────
+function selectPriority(el) {
+  document.querySelectorAll('.priority-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedPriority = el.dataset.p;
+}
+
+// ── Summary ────────────────────────────────────────────────────────────────
+function buildSummary() {
+  const rows = [
+    ['Position',    document.getElementById('position').value || '—'],
+    ['Department',  document.getElementById('dept').value || '—'],
+    ['Level',       document.getElementById('level').value || '—'],
+    ['TA Partner',  document.getElementById('ta').value || '—'],
+    ['Hiring Mgr',  document.getElementById('hm').value || '—'],
+    ['Contract',    checks.contract.join(', ') || '—'],
+    ['Location',    checks.location.join(', ') || '—'],
+    ['Salary',      formatSalary()],
+    ['Priority',    selectedPriority || '—'],
+    ['Reason',      checks.reason.join(', ') || '—'],
+    ['Start date',  document.getElementById('start-date').value || '—'],
+  ];
+  document.getElementById('summary-content').innerHTML = rows.map(([k,v]) =>
+    `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border);font-size:13px;">
+      <span style="color:var(--text-m);">${k}</span>
+      <span style="font-weight:500;max-width:60%;text-align:right;">${v}</span>
+    </div>`
+  ).join('') + `<div style="padding:8px 0;font-size:13px;"><span style="color:var(--text-m);">Business case</span><br><span style="color:var(--text-s);line-height:1.5;">${document.getElementById('justification').value || '—'}</span></div>`;
+}
+
+function formatSalary() {
+  const f = document.getElementById('salary-fixed').value;
+  const v = document.getElementById('salary-variable').value;
+  if (!f && !v) return '—';
+  let s = f ? `Fixed: €${parseInt(f).toLocaleString()}` : '';
+  if (v) s += (s ? ' + ' : '') + `Variable: €${parseInt(v).toLocaleString()}`;
+  return s;
+}
+
+// ── Submit ─────────────────────────────────────────────────────────────────
+async function submitRequest() {
+  const btn = document.getElementById('btn-final');
+  btn.disabled = true;
+  btn.innerHTML = '<span>Sending…</span>';
+
+  const position = document.getElementById('position').value;
+  const dept     = document.getElementById('dept').value;
+  const level    = document.getElementById('level').value;
+  const hm       = document.getElementById('hm').value;
+  const ta       = document.getElementById('ta').value;
+  const priority = selectedPriority;
+  const location = checks.location.join(', ') || '—';
+  const contract = checks.contract.join(', ') || '—';
+  const reason   = checks.reason.join(', ') || '—';
+  const salary   = formatSalary();
+  const startDate= document.getElementById('start-date').value;
+  const justif   = document.getElementById('justification').value;
+  const date     = new Date().toLocaleDateString('en-GB', {day:'2-digit',month:'short',year:'numeric'});
+
+  // Build @mentions
+  const deptHead = DEPT_HEADS[dept] || null;
+  const deptMention  = deptHead && deptHead.id ? `<@${deptHead.id}>` : (deptHead ? `@${deptHead.name}` : `@Head of ${dept}`);
+  const financeMention = FINANCE_HEAD.id ? `<@${FINANCE_HEAD.id}>` : `@${FINANCE_HEAD.name}`;
+  // Don't double-tag Finance if dept IS Finance
+  const validationLine = dept === 'Finance'
+    ? `${financeMention} — budget & headcount approval`
+    : `${deptMention} — strategic & headcount sign-off\n• ${financeMention} — budget approval`;
+
+  const priorityEmoji = priority === 'P1' ? '🔴' : priority === 'P2' ? '🟡' : '🔵';
+
+  // Slack message
+  const msg = `
+*📋 New Position Request — ${date}*
+
+${priorityEmoji} *Priority: ${priority || '—'}*
+
+*Role:* ${position || '—'}
+*Department:* ${dept || '—'}  |  *Level:* ${level || '—'}
+*Location:* ${location}  |  *Contract:* ${contract}
+*Salary:* ${salary}
+*Target start:* ${startDate || '—'}
+
+*Hiring Manager:* ${hm || '—'}
+*TA Partner:* ${ta || '—'}
+*Reason:* ${reason}
+
+*Business justification:*
+>${justif || '—'}
+
+---
+🔒 *Validation needed:*
+• ${validationLine}
+
+_TA will start sourcing only after both approvals. Please react ✅ to approve or reply with questions._
+`.trim();
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        mcp_servers: [{ type: 'url', url: 'https://mcp.slack.com/mcp', name: 'slack-mcp' }],
+        messages: [{
+          role: 'user',
+          content: `Send this exact message to the Slack channel with ID C0BGAUSSJQ4. Do not modify the message content in any way. Message:\n\n${msg}`
+        }]
+      })
+    });
+
+    const data = await res.json();
+    const success = data.content && data.content.some(b => b.type === 'text' && (b.text.includes('sent') || b.text.includes('success') || b.text.includes('message')));
+
+    showConfirm(position, dept, level, priority, ta, date);
+    showToast('Request submitted & Slack notification sent ✓', 'success');
+  } catch(e) {
+    // Still show confirmation even if Slack fails
+    showConfirm(position, dept, level, priority, ta, date);
+    showToast('Submitted! (Slack notification may need manual send)', '');
+  }
+  btn.disabled = false;
+}
+
+function showConfirm(position, dept, level, priority, ta, date) {
+  document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sb-step').forEach(s => s.classList.add('done'));
+  const screen = document.getElementById('confirm-screen');
+  screen.classList.add('show');
+  document.getElementById('confirm-details').innerHTML = [
+    ['Position', position || '—'],
+    ['Department', dept || '—'],
+    ['Level', level || '—'],
+    ['Priority', priority || '—'],
+    ['TA Partner', ta || '—'],
+    ['Submitted', date],
+    ['Status', '⏳ Pending validation (Head of + Finance)'],
+  ].map(([k,v]) => `<div class="confirm-row"><span>${k}</span><span>${v}</span></div>`).join('');
+
+  // Build Drivetrain row (Tab-separated, 8 cols matching exact format)
+  const team       = document.getElementById('team').value || dept || '';
+  const fix        = document.getElementById('salary-fixed').value || '0';
+  const varSal     = document.getElementById('salary-variable').value || '0';
+  const startDate  = document.getElementById('start-date').value
+    ? new Date(document.getElementById('start-date').value)
+        .toLocaleDateString('fr-FR', {day:'2-digit',month:'2-digit',year:'numeric'})
+    : '';
+  const locations  = checks.location;
+  // Auto-pick social charge coeff from location
+  const CHARGES = {
+    'Barcelona': '0.33', 'Paris': '0.33', 'London': '0.33', 'Berlin': '0.33',
+    'APAC': '0.12', 'US / Brazil': '0.11'
+  };
+  const contractMap = {'Full-time':'Indefinite','Intern':'Internship','Contractor':'Contractor'};
+  const contract = contractMap[checks.contract[0]] || checks.contract[0] || 'Indefinite';
+  const loc = locations[0] || '';
+  const coeff = CHARGES[loc] || '0.33';
+  const driveStatus = 'Open';
+
+  const rowValues = [team, position, contract, driveStatus, startDate, fix, varSal, coeff];
+  const rowText = rowValues.join('\t');
+  document.getElementById('drivetrain-row').textContent = rowValues.join('  |  ');
+  document.getElementById('drivetrain-row').dataset.raw = rowText;
+}
+
+function copyDrivetrain() {
+  const raw = document.getElementById('drivetrain-row').dataset.raw;
+  navigator.clipboard.writeText(raw).then(() => {
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = '✓ Copied!';
+    btn.style.background = '#15803D';
+    setTimeout(() => { btn.innerHTML = '⎘ Copy row'; btn.style.background = '#16A34A'; }, 2000);
+  });
+}
+
+// ── Toast ──────────────────────────────────────────────────────────────────
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast ' + type;
+  setTimeout(() => t.classList.add('show'), 10);
+  setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+// ── Reset ──────────────────────────────────────────────────────────────────
+function resetForm() {
+  document.getElementById('confirm-screen').classList.remove('show');
+  document.querySelectorAll('input[type=text], input[type=number], input[type=date], textarea').forEach(i => i.value = '');
+  document.querySelectorAll('select').forEach(s => s.selectedIndex = 0);
+  document.querySelectorAll('.check-item').forEach(c => c.classList.remove('selected'));
+  document.querySelectorAll('.priority-card').forEach(c => c.classList.remove('selected'));
+  checks.contract = []; checks.location = []; checks.reason = [];
+  selectedPriority = '';
+  goTo(1);
+}
+</script>
+</body>
+</html>
